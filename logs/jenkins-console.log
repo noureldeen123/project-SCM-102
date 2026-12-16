@@ -1,0 +1,4 @@
+﻿Get-Clipboard | Set-Content -Path ".\logs\jenkins-console.log" -Encoding UTF8
+Get-Item ".\logs\jenkins-console.log" | Select-Object Name, Length, LastWriteTime
+Get-Content ".\logs\jenkins-console.log" -TotalCount 15
+Get-Content ".\logs\jenkins-console.log" -Tail 15
