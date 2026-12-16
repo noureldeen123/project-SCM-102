@@ -41,12 +41,12 @@ pipeline {
                     $appOut = Join-Path $logsDir "service-a-stdout.log"
                     $appErr = Join-Path $logsDir "service-a-stderr.log"
 
-                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--urls", "http://127.0.0.1:8080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
+                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--no-launch-profile", "--urls", "http://127.0.0.1:18080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
                     try {
                         for ($i = 0; $i -lt 20; $i++) {
                             if ($app.HasExited) { break }
                             try {
-                                $null = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/bookings" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
+                                $null = Invoke-WebRequest -Uri "http://127.0.0.1:18080/api/bookings" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
                                 break
                             }
                             catch {
@@ -55,7 +55,7 @@ pipeline {
                             Start-Sleep -Seconds 1
                         }
 
-                        & $testScript -BaseUrl "http://127.0.0.1:8080" -SoapUrl "http://127.0.0.1:8080/soap/availability.svc" -ValidResourceId "103-R1"
+                        & $testScript -BaseUrl "http://127.0.0.1:18080" -SoapUrl "http://127.0.0.1:18080/soap/availability.svc" -ValidResourceId "103-R1"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
                     catch {
