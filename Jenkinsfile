@@ -41,38 +41,27 @@ pipeline {
                     $appOut = Join-Path $logsDir "service-a-stdout.log"
                     $appErr = Join-Path $logsDir "service-a-stderr.log"
 
-                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--urls", "http://localhost:8080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
+                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--urls", "http://127.0.0.1:8080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
                     try {
-                        $ready = $false
                         for ($i = 0; $i -lt 20; $i++) {
                             if ($app.HasExited) { break }
                             try {
-                                $null = Invoke-WebRequest -Uri "http://localhost:8080" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
-                                $ready = $true
+                                $null = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/bookings" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
                                 break
                             }
                             catch {
-                                $code = $null
-                                if ($_.Exception.Response) {
-                                    $code = [int]$_.Exception.Response.StatusCode
-                                }
-                                if ($code -ge 100 -and $code -lt 600) {
-                                    $ready = $true
-                                    break
-                                }
+                                if ($_.Exception.Response) { break }
                             }
                             Start-Sleep -Seconds 1
                         }
 
-                        if (-not $ready) {
-                            Write-Host "ServiceA.Bookings did not become ready on http://localhost:8080"
-                            if (Test-Path $appOut) { Write-Host "--- STDOUT ---"; Get-Content $appOut }
-                            if (Test-Path $appErr) { Write-Host "--- STDERR ---"; Get-Content $appErr }
-                            exit 1
-                        }
-
-                        & $testScript -ValidResourceId "103-R1"
+                        & $testScript -BaseUrl "http://127.0.0.1:8080" -SoapUrl "http://127.0.0.1:8080/soap/availability.svc" -ValidResourceId "103-R1"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                    }
+                    catch {
+                        if (Test-Path $appOut) { Write-Host "=== ServiceA STDOUT ==="; Get-Content $appOut }
+                        if (Test-Path $appErr) { Write-Host "=== ServiceA STDERR ==="; Get-Content $appErr }
+                        throw
                     }
                     finally {
                         if ($app -and -not $app.HasExited) {
