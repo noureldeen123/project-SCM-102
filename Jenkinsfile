@@ -86,13 +86,29 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
+                    $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
+                    if (-not $dockerCmd) {
+                        $pf = [Environment]::GetFolderPath("ProgramFiles")
+                        $lad = [Environment]::GetFolderPath("LocalApplicationData")
+                        $candidates = @(
+                            "$pf/Docker/Docker/resources/bin/docker.exe",
+                            "$lad/Programs/Docker/Docker/resources/bin/docker.exe",
+                            "C:/ProgramData/chocolatey/bin/docker.exe"
+                        )
+                        $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+                        if (-not $found) { throw "docker.exe not found in PATH or common locations." }
+                        $dockerExe = $found
+                    } else {
+                        $dockerExe = $dockerCmd.Source
+                    }
+
                     $dfA = Join-Path (Get-Location) "service-a/Dockerfile"
                     $ctxA = Join-Path (Get-Location) "service-a"
                     $dfB = Join-Path (Get-Location) "service-b/Dockerfile"
                     $ctxB = Join-Path (Get-Location) "service-b"
-                    docker build -t "$env:SERVICE_A_IMAGE:$env:IMAGE_TAG" -f $dfA $ctxA
+                    & $dockerExe build -t "$env:SERVICE_A_IMAGE:$env:IMAGE_TAG" -f $dfA $ctxA
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                    docker build -t "$env:SERVICE_B_IMAGE:$env:IMAGE_TAG" -f $dfB $ctxB
+                    & $dockerExe build -t "$env:SERVICE_B_IMAGE:$env:IMAGE_TAG" -f $dfB $ctxB
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                 '''
             }
