@@ -132,23 +132,23 @@ try {
 
     $soapValidXml = @"
 <?xml version="1.0" encoding="utf-8"?>
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:avl="http://scm102.edu/availability/soap">
   <soapenv:Header/>
   <soapenv:Body>
-    <tem:GetAvailability>
-      <tem:resourceId>$ValidResourceId</tem:resourceId>
-    </tem:GetAvailability>
+    <avl:GetAvailability>
+      <avl:resourceId>$ValidResourceId</avl:resourceId>
+    </avl:GetAvailability>
   </soapenv:Body>
 </soapenv:Envelope>
 "@
-    $soapOk = Invoke-WebRequest -Method "POST" -Uri $SoapUrl -UseBasicParsing -ContentType "text/xml; charset=utf-8" -Headers @{ SOAPAction = '"http://tempuri.org/IAvailabilitySoapService/GetAvailability"' } -Body $soapValidXml
+    $soapOk = Invoke-WebRequest -Method "POST" -Uri $SoapUrl -UseBasicParsing -ContentType "text/xml; charset=utf-8" -Headers @{ SOAPAction = '"http://scm102.edu/availability/soap/IAvailabilitySoapService/GetAvailability"' } -Body $soapValidXml
     Record-Result -Name "SOAP Valid Availability Response (200)" -Passed ([int]$soapOk.StatusCode -eq 200) -Details "Status=$([int]$soapOk.StatusCode)"
 
     $soapFaultXml = $soapValidXml -replace [regex]::Escape($ValidResourceId), $InvalidResourceId
     $faultContent = ""
     $faultCode = 500
     try {
-        $soapFaultRes = Invoke-WebRequest -Method "POST" -Uri $SoapUrl -UseBasicParsing -ContentType "text/xml; charset=utf-8" -Headers @{ SOAPAction = '"http://tempuri.org/IAvailabilitySoapService/GetAvailability"' } -Body $soapFaultXml
+        $soapFaultRes = Invoke-WebRequest -Method "POST" -Uri $SoapUrl -UseBasicParsing -ContentType "text/xml; charset=utf-8" -Headers @{ SOAPAction = '"http://scm102.edu/availability/soap/IAvailabilitySoapService/GetAvailability"' } -Body $soapFaultXml
         $faultContent = [string]$soapFaultRes.Content
         $faultCode = [int]$soapFaultRes.StatusCode
     }
