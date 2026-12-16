@@ -35,16 +35,22 @@ pipeline {
                     $ErrorActionPreference = "Stop"
                     $ws = (Get-Location).Path
                     $projA = Join-Path $ws "service-a/ServiceA.Bookings/ServiceA.Bookings.csproj"
+                    $projB = Join-Path $ws "service-b/ServiceB.Capacity/ServiceB.Capacity.csproj"
                     $testScript = Join-Path $ws "tests/run-all-tests.ps1"
                     $logsDir = Join-Path $ws "logs"
                     New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
-                    $appOut = Join-Path $logsDir "service-a-stdout.log"
-                    $appErr = Join-Path $logsDir "service-a-stderr.log"
+                    $appAOut = Join-Path $logsDir "service-a-stdout.log"
+                    $appAErr = Join-Path $logsDir "service-a-stderr.log"
+                    $appBOut = Join-Path $logsDir "service-b-stdout.log"
+                    $appBErr = Join-Path $logsDir "service-b-stderr.log"
 
-                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--no-launch-profile", "--urls", "http://127.0.0.1:18080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
+                    $env:CapacityGrpc__Url = "http://127.0.0.1:5045"
+
+                    $appB = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projB, "-c", "Release", "--no-build", "--no-launch-profile", "--urls", "http://127.0.0.1:5045") -RedirectStandardOutput $appBOut -RedirectStandardError $appBErr -PassThru -WindowStyle Hidden
+                    $appA = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--no-launch-profile", "--urls", "http://127.0.0.1:18080") -RedirectStandardOutput $appAOut -RedirectStandardError $appAErr -PassThru -WindowStyle Hidden
                     try {
-                        for ($i = 0; $i -lt 20; $i++) {
-                            if ($app.HasExited) { break }
+                        for ($i = 0; $i -lt 25; $i++) {
+                            if ($appA.HasExited) { break }
                             try {
                                 $null = Invoke-WebRequest -Uri "http://127.0.0.1:18080/api/bookings" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
                                 break
@@ -59,13 +65,17 @@ pipeline {
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
                     catch {
-                        if (Test-Path $appOut) { Write-Host "=== ServiceA STDOUT ==="; Get-Content $appOut }
-                        if (Test-Path $appErr) { Write-Host "=== ServiceA STDERR ==="; Get-Content $appErr }
+                        if (Test-Path $appAOut) { Write-Host "=== ServiceA STDOUT ==="; Get-Content $appAOut }
+                        if (Test-Path $appAErr) { Write-Host "=== ServiceA STDERR ==="; Get-Content $appAErr }
+                        if (Test-Path $appBOut) { Write-Host "=== ServiceB STDOUT ==="; Get-Content $appBOut }
+                        if (Test-Path $appBErr) { Write-Host "=== ServiceB STDERR ==="; Get-Content $appBErr }
                         throw
                     }
                     finally {
-                        if ($app -and -not $app.HasExited) {
-                            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+                        foreach ($p in @($appA, $appB)) {
+                            if ($p -and -not $p.HasExited) {
+                                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+                            }
                         }
                     }
                 '''
