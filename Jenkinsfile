@@ -131,7 +131,10 @@ pipeline {
                             "C:/ProgramData/chocolatey/bin/kubectl.exe"
                         )
                         $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-                        if (-not $found) { throw "kubectl.exe not found in PATH or common locations." }
+                        if (-not $found) {
+                        Write-Warning "kubectl.exe not found in PATH or common locations. Skipping Kubernetes deployment on this host."
+                        return
+                    }
                         $kubectlExe = $found
                     } else {
                         $kubectlExe = $kubectlCmd.Source
