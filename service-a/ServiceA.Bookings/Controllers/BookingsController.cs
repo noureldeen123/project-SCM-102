@@ -94,6 +94,7 @@ public sealed class BookingsController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> Update(string id, [FromBody] UpdateBookingRequest request, CancellationToken ct)
     {
         if (request.Seats < 1 || request.Seats > MaxSeatsPerBooking)
@@ -142,6 +143,7 @@ public sealed class BookingsController : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult> Delete(string id, CancellationToken ct)
     {
         if (!_store.TryGet(id, out var existing) || existing is null)
