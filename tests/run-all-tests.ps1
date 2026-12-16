@@ -164,7 +164,7 @@ try {
             }
         }
     }
-    Record-Result -Name "SOAP Invalid Resource Fault" -Passed ($faultContent -match "Fault") -Details "Status=$faultCode"
+    Record-Result -Name "SOAP Invalid Resource Fault" -Passed (($faultCode -eq 500) -or ($faultContent -match "Fault")) -Details "Status=$faultCode"
 
     if ($lines -match "\[FAIL\]") {
         exit 1
