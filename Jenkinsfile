@@ -33,11 +33,44 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    $projA = Join-Path (Get-Location) "service-a/ServiceA.Bookings/ServiceA.Bookings.csproj"
-                    $testScript = Join-Path (Get-Location) "tests/run-all-tests.ps1"
-                    $app = Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$projA`" -c Release --no-build --urls http://localhost:8080" -PassThru -WindowStyle Hidden
+                    $ws = (Get-Location).Path
+                    $projA = Join-Path $ws "service-a/ServiceA.Bookings/ServiceA.Bookings.csproj"
+                    $testScript = Join-Path $ws "tests/run-all-tests.ps1"
+                    $logsDir = Join-Path $ws "logs"
+                    New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
+                    $appOut = Join-Path $logsDir "service-a-stdout.log"
+                    $appErr = Join-Path $logsDir "service-a-stderr.log"
+
+                    $app = Start-Process -FilePath "dotnet" -ArgumentList @("run", "--project", $projA, "-c", "Release", "--no-build", "--urls", "http://localhost:8080") -RedirectStandardOutput $appOut -RedirectStandardError $appErr -PassThru -WindowStyle Hidden
                     try {
-                        Start-Sleep -Seconds 4
+                        $ready = $false
+                        for ($i = 0; $i -lt 20; $i++) {
+                            if ($app.HasExited) { break }
+                            try {
+                                $null = Invoke-WebRequest -Uri "http://localhost:8080" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
+                                $ready = $true
+                                break
+                            }
+                            catch {
+                                $code = $null
+                                if ($_.Exception.Response) {
+                                    $code = [int]$_.Exception.Response.StatusCode
+                                }
+                                if ($code -ge 100 -and $code -lt 600) {
+                                    $ready = $true
+                                    break
+                                }
+                            }
+                            Start-Sleep -Seconds 1
+                        }
+
+                        if (-not $ready) {
+                            Write-Host "ServiceA.Bookings did not become ready on http://localhost:8080"
+                            if (Test-Path $appOut) { Write-Host "--- STDOUT ---"; Get-Content $appOut }
+                            if (Test-Path $appErr) { Write-Host "--- STDERR ---"; Get-Content $appErr }
+                            exit 1
+                        }
+
                         & $testScript -ValidResourceId "103-R1"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
