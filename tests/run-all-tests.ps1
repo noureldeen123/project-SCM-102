@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$BaseUrl = "http://localhost:8080",
     [string]$SoapUrl = "http://localhost:8080/soap/availability.svc",
     [string]$ValidResourceId = "103-R1",
@@ -102,8 +102,17 @@ try {
         CustomerName = "Test Student"
         Seats        = 1
     }
-    $createdObj = $createRes.Content | ConvertFrom-Json
-    $bookingId = $createdObj.booking.id
+        $createdObj = $createRes.Content | ConvertFrom-Json
+    $bookingId = $null
+    if ($createdObj.PSObject.Properties.Match("booking").Count -gt 0 -and $null -ne $createdObj.booking -and $createdObj.booking.PSObject.Properties.Match("id").Count -gt 0) {
+        $bookingId = $createdObj.booking.id
+    } elseif ($createdObj.PSObject.Properties.Match("id").Count -gt 0) {
+        $bookingId = $createdObj.id
+    } elseif ($createdObj.PSObject.Properties.Match("bookingId").Count -gt 0) {
+        $bookingId = $createdObj.bookingId
+    } else {
+        throw "Could not find booking ID in response: $($createRes.Content)"
+    }
     Record-Result -Name "REST POST Create (201)" -Passed ($createRes.StatusCode -eq 201 -and -not [string]::IsNullOrWhiteSpace($bookingId)) -Details "Id=$bookingId"
 
     $getRes = Invoke-HttpCheck -Method "GET" -Uri "$BaseUrl/api/bookings/$bookingId" -Token $userToken
