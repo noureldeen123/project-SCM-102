@@ -1,0 +1,97 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata:
+  name: scm-102
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: scm-102-jwt-secret
+  namespace: scm-102
+type: Opaque
+stringData:
+  Jwt__Key: "SuperSecretKeyForSCM102Lab_ChangeInProduction_2026!"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: serviceb-capacity
+  namespace: scm-102
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: serviceb-capacity
+  template:
+    metadata:
+      labels:
+        app: serviceb-capacity
+    spec:
+      containers:
+        - name: serviceb
+          image: serviceb-102:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5045
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5045"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: serviceb-capacity
+  namespace: scm-102
+spec:
+  selector:
+    app: serviceb-capacity
+  ports:
+    - port: 5045
+      targetPort: 5045
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: servicea-bookings
+  namespace: scm-102
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: servicea-bookings
+  template:
+    metadata:
+      labels:
+        app: servicea-bookings
+    spec:
+      containers:
+        - name: servicea
+          image: servicea-102:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5039
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5039"
+            - name: CapacityGrpc__Url
+              value: "http://serviceb-capacity:5045"
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: scm-102-jwt-secret
+                  key: Jwt__Key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: servicea-bookings
+  namespace: scm-102
+spec:
+  selector:
+    app: servicea-bookings
+  ports:
+    - port: 5039
+      targetPort: 5039
+  type: ClusterIP
+

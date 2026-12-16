@@ -1,0 +1,17 @@
+{
+  "assignmentNumber": 102,
+  "studentIdLastDigit": 1,
+  "project": "Events",
+  "serviceA": "Booking",
+  "serviceB": "Ticket capacity",
+  "businessRule": {
+    "maxSeatsPerBooking": 3,
+    "description": "Reserve no more than 3 seats per booking."
+  },
+  "namespace": "scm-102",
+  "initialResources": [
+    { "resourceId": "102-R1", "capacity": 122 },
+    { "resourceId": "102-R2", "capacity": 127 },
+    { "resourceId": "102-R3", "capacity": 132 }
+  ]
+}

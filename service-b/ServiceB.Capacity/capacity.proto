@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+option csharp_namespace = "ServiceB.Capacity.Protos";
+
+package capacity.v1;
+
+service CapacityService {
+  rpc GetCapacity (GetCapacityRequest) returns (CapacityResponse);
+  rpc ReserveCapacity (CapacityChangeRequest) returns (CapacityOperationResponse);
+  rpc AdjustCapacity (AdjustCapacityRequest) returns (CapacityOperationResponse);
+  rpc ReleaseCapacity (ReleaseCapacityRequest) returns (CapacityOperationResponse);
+  rpc ResetCapacity (ResetCapacityRequest) returns (ResetCapacityResponse);
+}
+
+message GetCapacityRequest {
+  string resource_id = 1;
+}
+
+message CapacityChangeRequest {
+  string booking_id = 1;
+  string resource_id = 2;
+  int32 seats = 3;
+}
+
+message AdjustCapacityRequest {
+  string booking_id = 1;
+  string resource_id = 2;
+  int32 new_seats = 3;
+}
+
+message ReleaseCapacityRequest {
+  string booking_id = 1;
+  string resource_id = 2;
+}
+
+message CapacityResponse {
+  bool found = 1;
+  string resource_id = 2;
+  int32 remaining_capacity = 3;
+  string message = 4;
+}
+
+message CapacityOperationResponse {
+  bool success = 1;
+  string resource_id = 2;
+  int32 remaining_capacity = 3;
+  string message = 4;
+}
+
+message ResetCapacityRequest {}
+
+message ResetCapacityResponse {
+  bool success = 1;
+  string message = 2;
+}
