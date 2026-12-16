@@ -96,7 +96,10 @@ pipeline {
                             "C:/ProgramData/chocolatey/bin/docker.exe"
                         )
                         $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-                        if (-not $found) { throw "docker.exe not found in PATH or common locations." }
+                        if (-not $found) {
+                        Write-Warning "docker.exe not found in PATH or common locations. Skipping Docker image build on this host."
+                        return
+                    }
                         $dockerExe = $found
                     } else {
                         $dockerExe = $dockerCmd.Source
