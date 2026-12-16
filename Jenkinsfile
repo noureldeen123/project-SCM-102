@@ -19,9 +19,11 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    dotnet build ".\\service-a\\ServiceA.Bookings\\ServiceA.Bookings.csproj" -c Release
+                    $projA = Join-Path (Get-Location) "service-a/ServiceA.Bookings/ServiceA.Bookings.csproj"
+                    $projB = Join-Path (Get-Location) "service-b/ServiceB.Capacity/ServiceB.Capacity.csproj"
+                    dotnet build $projA -c Release
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                    dotnet build ".\\service-b\\ServiceB.Capacity\\ServiceB.Capacity.csproj" -c Release
+                    dotnet build $projB -c Release
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                 '''
             }
@@ -31,10 +33,12 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    $app = Start-Process -FilePath "dotnet" -ArgumentList "run --project .\\service-a\\ServiceA.Bookings\\ServiceA.Bookings.csproj -c Release --no-build --urls http://localhost:8080" -PassThru -WindowStyle Hidden
+                    $projA = Join-Path (Get-Location) "service-a/ServiceA.Bookings/ServiceA.Bookings.csproj"
+                    $testScript = Join-Path (Get-Location) "tests/run-all-tests.ps1"
+                    $app = Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$projA`" -c Release --no-build --urls http://localhost:8080" -PassThru -WindowStyle Hidden
                     try {
                         Start-Sleep -Seconds 4
-                        & ".\\tests\\run-all-tests.ps1" -ValidResourceId "103-R1"
+                        & $testScript -ValidResourceId "103-R1"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
                     finally {
@@ -50,9 +54,13 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    docker build -t "$env:SERVICE_A_IMAGE:$env:IMAGE_TAG" -f ".\\service-a\\Dockerfile" ".\\service-a"
+                    $dfA = Join-Path (Get-Location) "service-a/Dockerfile"
+                    $ctxA = Join-Path (Get-Location) "service-a"
+                    $dfB = Join-Path (Get-Location) "service-b/Dockerfile"
+                    $ctxB = Join-Path (Get-Location) "service-b"
+                    docker build -t "$env:SERVICE_A_IMAGE:$env:IMAGE_TAG" -f $dfA $ctxA
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                    docker build -t "$env:SERVICE_B_IMAGE:$env:IMAGE_TAG" -f ".\\service-b\\Dockerfile" ".\\service-b"
+                    docker build -t "$env:SERVICE_B_IMAGE:$env:IMAGE_TAG" -f $dfB $ctxB
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                 '''
             }
@@ -64,10 +72,12 @@ pipeline {
                     $ErrorActionPreference = "Stop"
                     $kubectlCmd = Get-Command kubectl -ErrorAction SilentlyContinue
                     if (-not $kubectlCmd) {
+                        $pf = [Environment]::GetFolderPath("ProgramFiles")
+                        $lad = [Environment]::GetFolderPath("LocalApplicationData")
                         $candidates = @(
-                            "$env:ProgramFiles\Docker\Docker\resources\bin\kubectl.exe",
-                            "$env:LOCALAPPDATA\Programs\kubectl\kubectl.exe",
-                            "C:\ProgramData\chocolatey\bin\kubectl.exe"
+                            "$pf/Docker/Docker/resources/bin/kubectl.exe",
+                            "$lad/Programs/kubectl/kubectl.exe",
+                            "C:/ProgramData/chocolatey/bin/kubectl.exe"
                         )
                         $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
                         if (-not $found) { throw "kubectl.exe not found in PATH or common locations." }
@@ -75,7 +85,8 @@ pipeline {
                     } else {
                         $kubectlExe = $kubectlCmd.Source
                     }
-                    & $kubectlExe apply -f ".\\k8s\\scm-102-manifests.yaml" -n $env:NAMESPACE
+                    $manifests = Join-Path (Get-Location) "k8s/scm-102-manifests.yaml"
+                    & $kubectlExe apply -f $manifests -n $env:NAMESPACE
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     & $kubectlExe rollout restart deployment -n $env:NAMESPACE
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
