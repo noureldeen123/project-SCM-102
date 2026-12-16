@@ -31,15 +31,15 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    $pf = Start-Process -FilePath "kubectl" -ArgumentList "port-forward svc/service-a-bookings 8080:8080 -n scm-102" -PassThru -WindowStyle Hidden
+                    $app = Start-Process -FilePath "dotnet" -ArgumentList "run --project .\\service-a\\ServiceA.Bookings\\ServiceA.Bookings.csproj -c Release --no-build --urls http://localhost:8080" -PassThru -WindowStyle Hidden
                     try {
-                        Start-Sleep -Seconds 3
+                        Start-Sleep -Seconds 4
                         & ".\\tests\\run-all-tests.ps1" -ValidResourceId "103-R1"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
                     finally {
-                        if ($pf -and -not $pf.HasExited) {
-                            Stop-Process -Id $pf.Id -Force -ErrorAction SilentlyContinue
+                        if ($app -and -not $app.HasExited) {
+                            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
                         }
                     }
                 '''
@@ -62,11 +62,24 @@ pipeline {
             steps {
                 powershell '''
                     $ErrorActionPreference = "Stop"
-                    kubectl apply -f ".\\k8s\\scm-102-manifests.yaml" -n $env:NAMESPACE
+                    $kubectlCmd = Get-Command kubectl -ErrorAction SilentlyContinue
+                    if (-not $kubectlCmd) {
+                        $candidates = @(
+                            "$env:ProgramFiles\Docker\Docker\resources\bin\kubectl.exe",
+                            "$env:LOCALAPPDATA\Programs\kubectl\kubectl.exe",
+                            "C:\ProgramData\chocolatey\bin\kubectl.exe"
+                        )
+                        $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+                        if (-not $found) { throw "kubectl.exe not found in PATH or common locations." }
+                        $kubectlExe = $found
+                    } else {
+                        $kubectlExe = $kubectlCmd.Source
+                    }
+                    & $kubectlExe apply -f ".\\k8s\\scm-102-manifests.yaml" -n $env:NAMESPACE
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                    kubectl rollout restart deployment -n $env:NAMESPACE
+                    & $kubectlExe rollout restart deployment -n $env:NAMESPACE
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-                    kubectl rollout status deployment -n $env:NAMESPACE --timeout=120s
+                    & $kubectlExe rollout status deployment -n $env:NAMESPACE --timeout=120s
                     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                 '''
             }
