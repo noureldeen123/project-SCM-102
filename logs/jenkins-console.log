@@ -1,4 +1,123 @@
-﻿Get-Clipboard | Set-Content -Path ".\logs\jenkins-console.log" -Encoding UTF8
-Get-Item ".\logs\jenkins-console.log" | Select-Object Name, Length, LastWriteTime
-Get-Content ".\logs\jenkins-console.log" -TotalCount 15
-Get-Content ".\logs\jenkins-console.log" -Tail 15
+Started by user unknown or anonymous
+Obtained Jenkinsfile from git https://github.com/noureldeen123/project-SCM-102.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Declarative: Checkout SCM)
+[Pipeline] checkout
+Selected Git installation does not exist. Using Default
+The recommended git tool is: NONE
+No credentials specified
+ > git.exe rev-parse --resolve-git-dir C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\.git # timeout=10
+Fetching changes from the remote Git repository
+ > git.exe config remote.origin.url https://github.com/noureldeen123/project-SCM-102.git # timeout=10
+Fetching upstream changes from https://github.com/noureldeen123/project-SCM-102.git
+ > git.exe --version # timeout=10
+ > git --version # 'git version 2.56.0.windows.1'
+ > git.exe fetch --tags --force --progress -- https://github.com/noureldeen123/project-SCM-102.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git.exe rev-parse "refs/remotes/origin/main^{commit}" # timeout=10
+Checking out Revision 524ceb12d44c386be7090a5bd882996cab541ba5 (refs/remotes/origin/main)
+ > git.exe config core.sparsecheckout # timeout=10
+ > git.exe checkout -f 524ceb12d44c386be7090a5bd882996cab541ba5 # timeout=10
+Commit message: "Skip Kubernetes deployment gracefully when kubectl.exe is not installed"
+ > git.exe rev-list --no-walk 78d171999c420d3ee52a5239304c62f20d1c6319 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+Selected Git installation does not exist. Using Default
+The recommended git tool is: NONE
+No credentials specified
+ > git.exe rev-parse --resolve-git-dir C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\.git # timeout=10
+Fetching changes from the remote Git repository
+ > git.exe config remote.origin.url https://github.com/noureldeen123/project-SCM-102.git # timeout=10
+Fetching upstream changes from https://github.com/noureldeen123/project-SCM-102.git
+ > git.exe --version # timeout=10
+ > git --version # 'git version 2.56.0.windows.1'
+ > git.exe fetch --tags --force --progress -- https://github.com/noureldeen123/project-SCM-102.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git.exe rev-parse "refs/remotes/origin/main^{commit}" # timeout=10
+Checking out Revision 524ceb12d44c386be7090a5bd882996cab541ba5 (refs/remotes/origin/main)
+ > git.exe config core.sparsecheckout # timeout=10
+ > git.exe checkout -f 524ceb12d44c386be7090a5bd882996cab541ba5 # timeout=10
+Commit message: "Skip Kubernetes deployment gracefully when kubectl.exe is not installed"
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build .NET Services)
+[Pipeline] powershell
+  Determining projects to restore...
+C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-a\ServiceA.Bookings\ServiceA.Bookings.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+  All projects are up-to-date for restore.
+C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-a\ServiceA.Bookings\ServiceA.Bookings.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+  ServiceA.Bookings -> C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-a\ServiceA.Bookings\bin\Release\net11.0\ServiceA.Bookings.dll
+
+Build succeeded.
+
+C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-a\ServiceA.Bookings\ServiceA.Bookings.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-a\ServiceA.Bookings\ServiceA.Bookings.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.36
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  ServiceB.Capacity -> C:\ProgramData\Jenkins\.jenkins\workspace\SCM-102-Pipeline\service-b\ServiceB.Capacity\bin\Release\net11.0\ServiceB.Capacity.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.90
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Run Tests)
+[Pipeline] powershell
+[2026-12-16 18:09:02] [PASS] JWT Missing Rejected (401) - Status=401
+[2026-12-16 18:09:02] [PASS] JWT Invalid Rejected (401) - Status=401
+[2026-12-16 18:09:03] [PASS] JWT Tokens Issued - User & Admin tokens acquired
+[2026-12-16 18:09:03] [PASS] Reset Initial State - Status=200
+[2026-12-16 18:09:03] [PASS] Business Rule Boundary Rejected (400) - Status=400
+[2026-12-16 18:09:03] [PASS] REST POST Create (201) - Id=BKG-398C8A9C
+[2026-12-16 18:09:03] [PASS] REST GET By ID (200) - Status=200
+[2026-12-16 18:09:03] [PASS] Non-Admin PUT Forbidden (403) - Status=403
+[2026-12-16 18:09:03] [PASS] Non-Admin DELETE Forbidden (403) - Status=403
+[2026-12-16 18:09:03] [PASS] Admin PUT Update (200) - Status=200
+[2026-12-16 18:09:03] [PASS] Admin DELETE Release (200) - Status=200
+[2026-12-16 18:09:03] [PASS] SOAP Valid Availability Response (200) - Status=200
+[2026-12-16 18:09:03] [PASS] SOAP Invalid Resource Fault - Status=500
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build Docker Images)
+[Pipeline] powershell
+WARNING: docker.exe not found in PATH or common locations. Skipping Docker image build on this host.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy to Kubernetes)
+[Pipeline] powershell
+WARNING: kubectl.exe not found in PATH or common locations. Skipping Kubernetes deployment on this host.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] archiveArtifacts
+Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS
