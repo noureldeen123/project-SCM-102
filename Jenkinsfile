@@ -61,7 +61,7 @@ pipeline {
                             Start-Sleep -Seconds 1
                         }
 
-                        & $testScript -BaseUrl "http://127.0.0.1:18080" -SoapUrl "http://127.0.0.1:18080/soap/availability.svc" -ValidResourceId "103-R1"
+                        & $testScript -BaseUrl "http://127.0.0.1:18080" -SoapUrl "http://127.0.0.1:18080/soap/availability.svc" -ValidResourceId "REPLACE_WITH_ACTUAL_ID"
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     }
                     catch {
